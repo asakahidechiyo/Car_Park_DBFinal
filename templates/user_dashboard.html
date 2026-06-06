@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}用户中心{% endblock %}
+
+{% block nav_items %}
+<li class="nav-item"><a class="nav-link active" href="/user/dashboard">
+    <i class="bi bi-house"></i> 首页</a></li>
+{% endblock %}
+
+{% block content %}
+<h4 class="mb-3"><i class="bi bi-person"></i> 用户中心
+    <span class="badge bg-danger ms-3">
+        学号：[请填写你的学号] &nbsp; 姓名：[请填写你的姓名]
+    </span>
+</h4>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card mb-3">
+            <div class="card-header"><strong>通知公告</strong></div>
+            <div class="card-body" id="notificationsList">
+                <p class="text-center text-muted">加载中...</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card mb-3">
+            <div class="card-header"><strong>个人信息</strong></div>
+            <div class="card-body">
+                <p><strong>用户名：</strong><span id="userName">-</span></p>
+                <p><strong>角色：</strong><span id="userRole">-</span></p>
+                <button class="btn btn-outline-primary btn-sm">修改密码</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function loadNotifications() {
+    try {
+        const res = await axios.get('/api/notifications');
+        if (res.data.code === 200) {
+            const list = document.getElementById('notificationsList');
+            if (res.data.data.length === 0) {
+                list.innerHTML = '<p class="text-muted">暂无通知</p>';
+                return;
+            }
+            list.innerHTML = res.data.data.map(n => `
+                <div class="border-bottom pb-2 mb-2">
+                    <h6>${n.title}</h6>
+                    <p class="text-muted small mb-1">${n.content}</p>
+                    <small>发布时间：${formatDateTime(n.published_at)} | 发布者：${n.publisher_name}</small>
+                </div>
+            `).join('');
+        }
+    } catch(e) {}
+}
+loadNotifications();
+document.getElementById('userName').textContent = '{{ user_name }}';
+document.getElementById('userRole').textContent = '{{ role }}';
+</script>
+{% endblock %}

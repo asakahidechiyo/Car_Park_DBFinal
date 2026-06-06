@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}统计报表{% endblock %}
+
+{% block nav_items %}
+<li class="nav-item"><a class="nav-link" href="/admin/dashboard">
+    <i class="bi bi-speedometer2"></i> 控制台</a></li>
+<li class="nav-item"><a class="nav-link" href="/admin/parking-records">
+    <i class="bi bi-car-front"></i> 停车记录</a></li>
+{% if role == 'property_admin' %}
+<li class="nav-item"><a class="nav-link" href="/admin/fee-management">
+    <i class="bi bi-cash-coin"></i> 收费标准</a></li>
+<li class="nav-item"><a class="nav-link" href="/admin/notifications">
+    <i class="bi bi-bell"></i> 通知公告</a></li>
+{% endif %}
+<li class="nav-item"><a class="nav-link active" href="/admin/statistics">
+    <i class="bi bi-bar-chart"></i> 统计报表</a></li>
+{% endblock %}
+
+{% block content %}
+<h4 class="mb-3"><i class="bi bi-bar-chart"></i> 每日收费统计报表
+    <span class="badge bg-danger ms-3">
+        学号：[请填写你的学号] &nbsp; 姓名：[请填写你的姓名]
+    </span>
+</h4>
+
+<div class="card">
+    <div class="card-header">
+        <strong>最近7天收费统计（视图 v_daily_revenue_report）</strong>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover table-striped">
+                <thead class="table-dark">
+                    <tr>
+                        <th>日期</th><th>停车次数</th><th>总时长(分钟)</th>
+                        <th>总收入(元)</th><th>平均每单(元)</th><th>当班收费员数</th>
+                    </tr>
+                </thead>
+                <tbody id="statsTableBody">
+                    <tr><td colspan="6" class="text-center">加载中...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function loadStats() {
+    try {
+        const res = await axios.get('/api/statistics/daily', { params: { days: 7 } });
+        if (res.data.code === 200) {
+            const data = res.data.data;
+            const tbody = document.getElementById('statsTableBody');
+            if (data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center">暂无数据</td></tr>';
+                return;
+            }
+            tbody.innerHTML = data.map(d => `
+                <tr>
+                    <td><strong>${d['日期'] || d.日期}</strong></td>
+                    <td>${d['停车次数'] || d.停车次数}</td>
+                    <td>${d['总时长_分钟'] || d.总时长_分钟}</td>
+                    <td><strong>¥${(d['总收入_元'] || d.总收入_元).toFixed(2)}</strong></td>
+                    <td>¥${(d['平均每单_元'] || d.平均每单_元).toFixed(2)}</td>
+                    <td>${d['当班收费员数'] || d.当班收费员数}</td>
+                </tr>
+            `).join('');
+        }
+    } catch (err) {
+        console.error('加载统计失败', err);
+    }
+}
+loadStats();
+</script>
+{% endblock %}

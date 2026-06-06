@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}管理员控制台 - 停车管理系统{% endblock %}
+
+{% block nav_items %}
+<li class="nav-item">
+    <a class="nav-link active" href="/admin/dashboard">
+        <i class="bi bi-speedometer2"></i> 控制台</a>
+</li>
+<li class="nav-item">
+    <a class="nav-link" href="/admin/parking-records">
+        <i class="bi bi-car-front"></i> 停车记录</a>
+</li>
+{% if role == 'property_admin' %}
+<li class="nav-item">
+    <a class="nav-link" href="/admin/fee-management">
+        <i class="bi bi-cash-coin"></i> 收费标准</a>
+</li>
+<li class="nav-item">
+    <a class="nav-link" href="/admin/notifications">
+        <i class="bi bi-bell"></i> 通知公告</a>
+</li>
+{% endif %}
+<li class="nav-item">
+    <a class="nav-link" href="/admin/statistics">
+        <i class="bi bi-bar-chart"></i> 统计报表</a>
+</li>
+{% endblock %}
+
+{% block content %}
+<h4 class="mb-3"><i class="bi bi-speedometer2"></i> 管理控制台</h4>
+
+<!-- 统计卡片 -->
+<div class="row" id="statCards">
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card">
+            <div class="card-body">
+                <h6 class="text-muted">今日停车次数</h6>
+                <h2 id="totalCount">-</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card green">
+            <div class="card-body">
+                <h6 class="text-muted">当前在场车辆</h6>
+                <h2 id="currentParking">-</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card orange">
+            <div class="card-body">
+                <h6 class="text-muted">今日总费用</h6>
+                <h2 id="totalFee">-</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card red">
+            <div class="card-body">
+                <h6 class="text-muted">今日平均费用</h6>
+                <h2 id="avgFee">-</h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 最近停车记录 -->
+<div class="card mt-3">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <strong><i class="bi bi-list-ul"></i> 今日停车记录</strong>
+        <small class="text-muted">数据实时更新</small>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover table-striped">
+                <thead class="table-dark">
+                    <tr>
+                        <th>车牌号</th>
+                        <th>车位</th>
+                        <th>入场时间</th>
+                        <th>出场时间</th>
+                        <th>时长(分钟)</th>
+                        <th>费用(元)</th>
+                        <th>状态</th>
+                        <th>操作员</th>
+                    </tr>
+                </thead>
+                <tbody id="recordsTableBody">
+                    <tr><td colspan="8" class="text-center">加载中...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function loadTodayStats() {
+    try {
+        const res = await axios.get('/api/statistics/today');
+        if (res.data.code === 200) {
+            const d = res.data.data;
+            document.getElementById('totalCount').textContent = d.total_count || 0;
+            document.getElementById('currentParking').textContent = d.current_parking || 0;
+            document.getElementById('totalFee').textContent = '¥' + (d.total_fee || 0).toFixed(2);
+            document.getElementById('avgFee').textContent = '¥' + (d.avg_fee || 0).toFixed(2);
+        }
+    } catch (err) {
+        console.error('加载统计数据失败', err);
+    }
+}
+
+async function loadTodayRecords() {
+    try {
+        const res = await axios.get('/api/parking-records', {
+            params: { date_from: '2026-05-30', date_to: '2026-05-30', page_size: 50 }
+        });
+        if (res.data.code === 200) {
+            const rows = res.data.data.records;
+            const tbody = document.getElementById('recordsTableBody');
+            if (rows.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="text-center">暂无记录</td></tr>';
+                return;
+            }
+            tbody.innerHTML = rows.map(r => `
+                <tr>
+                    <td><strong>${r.license_plate}</strong></td>
+                    <td>${r.space_number}</td>
+                    <td>${formatDateTime(r.entry_time)}</td>
+                    <td>${formatDateTime(r.exit_time)}</td>
+                    <td>${r.duration || '-'}</td>
+                    <td>${r.fee ? '¥' + r.fee : '-'}</td>
+                    <td><span class="badge bg-${r.status === 'completed' ? 'success' : 'warning'}">
+                        ${r.status === 'completed' ? '已离场' : '在场'}</span></td>
+                    <td>${r.exit_operator_name || r.entry_operator_name || '-'}</td>
+                </tr>
+            `).join('');
+        }
+    } catch (err) {
+        console.error('加载记录失败', err);
+    }
+}
+
+// 页面加载时执行
+loadTodayStats();
+loadTodayRecords();
+</script>
+{% endblock %}

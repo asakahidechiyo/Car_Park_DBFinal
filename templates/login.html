@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}登录 - 停车管理系统{% endblock %}
+{% block nav_items %}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-5">
+        <div class="card">
+            <div class="card-body p-5">
+                <h3 class="text-center mb-4">
+                    <i class="bi bi-p-square" style="font-size: 2rem;"></i>
+                    <br>停车管理系统登录
+                </h3>
+                <form id="loginForm">
+                    <div class="mb-3">
+                        <label class="form-label">用户名</label>
+                        <input type="text" class="form-control" id="username"
+                               placeholder="请输入用户名" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">密码</label>
+                        <input type="password" class="form-control" id="password"
+                               placeholder="请输入密码" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-box-arrow-in-right"></i> 登 录
+                    </button>
+                </form>
+                <div class="text-center mt-3 text-muted">
+                    <small>
+                        测试账号：物业管理员 admin_zhang / Admin@123456<br>
+                        车场管理员 mgr_wang / Park@123456
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const username = document.getElementById('username').value;
+    const password = document.getElementById('password').value;
+
+    try {
+        const res = await axios.post('/api/login', { username, password });
+        if (res.data.code === 200) {
+            window.location.href = res.data.data.redirect;
+        } else {
+            alert(res.data.msg);
+        }
+    } catch (err) {
+        alert('登录失败：' + (err.response?.data?.msg || err.message));
+    }
+});
+</script>
+{% endblock %}
